@@ -1,0 +1,25 @@
+# Python / Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+__pycache__/
+*.pyc
+*.py[cod]
+*$py.class
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Large Datasets & Archives
+data/dataset.zip
+data/raw/
+data/testing_data/
+data/training_data/
+
+# Logs & temp files
+*.log
+.tmp/

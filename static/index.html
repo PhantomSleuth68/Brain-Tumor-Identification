@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroScan AI - Brain MRI Classification Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="background-decor blob-1"></div>
+    <div class="background-decor blob-2"></div>
+    
+    <div class="app-container">
+        <header>
+            <div class="logo-area">
+                <span class="logo-icon">🧠</span>
+                <div>
+                    <h1>NeuroScan <span class="gradient-text">AI</span></h1>
+                    <p class="tagline">Deep Learning-Powered Brain MRI Diagnostics</p>
+                </div>
+            </div>
+            <div class="status-indicator" id="backend-status">
+                <span class="indicator-dot"></span>
+                <span class="indicator-text">Connecting to API...</span>
+            </div>
+        </header>
+
+        <main class="dashboard-grid">
+            <!-- Upload Panel -->
+            <section class="card upload-card">
+                <div class="card-header">
+                    <h2>MRI Scan Upload</h2>
+                    <p>Select or drag and drop a brain T1/T2-weighted MRI image (PNG/JPG).</p>
+                </div>
+                
+                <div class="drop-zone" id="drop-zone">
+                    <div class="drop-zone-prompt">
+                        <div class="upload-icon">📤</div>
+                        <p class="primary-text">Drag and drop MRI scan here</p>
+                        <p class="secondary-text">or <span class="browse-link">browse files</span></p>
+                    </div>
+                    <input type="file" id="file-input" accept="image/*" class="file-input">
+                    <img id="preview-image" src="" alt="MRI Scan Preview" class="preview-img hidden">
+                </div>
+
+                <div class="actions-area">
+                    <button id="analyze-btn" class="btn btn-primary btn-disabled" disabled>
+                        <span>Analyze Scan</span>
+                        <span class="btn-loader hidden"></span>
+                    </button>
+                    <button id="reset-btn" class="btn btn-secondary hidden">Clear</button>
+                </div>
+            </section>
+
+            <!-- Results Panel -->
+            <section class="card results-card" id="results-card">
+                <div class="results-placeholder" id="results-placeholder">
+                    <div class="placeholder-icon">🔬</div>
+                    <h3>Diagnostic Report Area</h3>
+                    <p>Upload a brain MRI scan and click "Analyze Scan" to generate the diagnostic prediction and classification breakdown.</p>
+                </div>
+
+                <div class="results-content hidden" id="results-content">
+                    <div class="results-header">
+                        <h2>Diagnostic Report</h2>
+                        <div class="prediction-badge" id="predicted-class-badge">GLIOMA TUMOR</div>
+                    </div>
+
+                    <div class="hero-metric">
+                        <div class="metric-value" id="prediction-confidence">97.4%</div>
+                        <div class="metric-label">Prediction Confidence</div>
+                    </div>
+
+                    <!-- Confidence Bars -->
+                    <div class="confidence-section">
+                        <h3>Classification Probabilities</h3>
+                        <div class="probability-bars" id="probability-bars">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Medical Guidance -->
+                    <div class="guidance-section">
+                        <div class="info-block">
+                            <h4>Tumor Description</h4>
+                            <p id="class-description">...</p>
+                        </div>
+                        <div class="info-block warning-block">
+                            <h4>Clinician Action Guidance</h4>
+                            <p id="class-recommendation">...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>&copy; 2026 NeuroScan AI. Developed for Core ML Deep Learning demonstration using TensorFlow & FastAPI.</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
