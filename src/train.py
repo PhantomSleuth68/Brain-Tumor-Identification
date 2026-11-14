@@ -200,10 +200,10 @@ def plot_confusion_matrix(y_true, y_pred, class_names, output_dir):
 
 def train_model(
     epochs=7,
-    fine_tune_epochs=5,
+    fine_tune_epochs=0,
     batch_size=32,
     lr=1e-3,
-    fine_tune_lr=1e-4,
+    fine_tune_lr=1e-5,
     dropout=0.30,
     model_type="transfer"
 ):
@@ -314,40 +314,44 @@ def train_model(
             callbacks=phase1_callbacks
         )
 
-        # Phase 2: Fine-Tuning Top 50 Layers
-        print("\n" + "-" * 65)
-        print("PHASE 2: FINE-TUNING TOP 50 LAYERS AT LOW LEARNING RATE")
-        print("-" * 65)
-        base_model.trainable = True
-        for layer in base_model.layers[:-50]:
-            layer.trainable = False
-        for layer in base_model.layers[-50:]:
-            # Keep batch normalization frozen in base
-            if isinstance(layer, layers.BatchNormalization):
+        phase1_best = float(min(history1.history["val_loss"]))
+        history2 = None
+        if fine_tune_epochs > 0:
+            # Phase 2: Fine-Tuning Top 50 Layers
+            print("\n" + "-" * 65)
+            print("PHASE 2: FINE-TUNING TOP 50 LAYERS AT LOW LEARNING RATE")
+            print("-" * 65)
+            base_model.trainable = True
+            for layer in base_model.layers[:-50]:
                 layer.trainable = False
-            else:
-                layer.trainable = True
+            for layer in base_model.layers[-50:]:
+                # Keep batch normalization frozen in base
+                if isinstance(layer, layers.BatchNormalization):
+                    layer.trainable = False
+                else:
+                    layer.trainable = True
 
-        trainable_count = sum(np.prod(p.shape) for p in model.trainable_weights)
-        print(f"Trainable parameters during fine-tuning: {trainable_count:,}")
+            trainable_count = sum(np.prod(p.shape) for p in model.trainable_weights)
+            print(f"Trainable parameters during fine-tuning: {trainable_count:,}")
 
-        model.compile(
-            optimizer=keras.optimizers.Adam(learning_rate=fine_tune_lr),
-            loss="categorical_crossentropy",
-            metrics=["accuracy"]
-        )
+            model.compile(
+                optimizer=keras.optimizers.Adam(learning_rate=fine_tune_lr),
+                loss="categorical_crossentropy",
+                metrics=["accuracy"]
+            )
 
-        phase2_callbacks = [
-            callbacks.EarlyStopping(monitor="val_loss", patience=3, restore_best_weights=True, verbose=1),
-            callbacks.ModelCheckpoint(filepath=ckpt_path, monitor="val_loss", save_best_only=True, verbose=1),
-        ]
+            phase2_callbacks = [
+                callbacks.EarlyStopping(monitor="val_loss", patience=3, restore_best_weights=True, verbose=1),
+                callbacks.ModelCheckpoint(filepath=ckpt_path, monitor="val_loss", save_best_only=True, verbose=1,
+                                      initial_value_threshold=phase1_best),
+            ]
 
-        history2 = model.fit(
-            train_ds,
-            validation_data=val_ds,
-            epochs=fine_tune_epochs,
-            callbacks=phase2_callbacks
-        )
+            history2 = model.fit(
+                train_ds,
+                validation_data=val_ds,
+                epochs=fine_tune_epochs,
+                callbacks=phase2_callbacks
+            )
 
     # Save training curves
     plot_combined_history(history1, history2, "data")
@@ -408,7 +412,7 @@ def train_model(
             "meningioma_recall": "0.00%",
             "no_tumor_recall": "0.00%",
             "pituitary_recall": "80.00%",
-            "failure_mode": "Dropout before BatchNorm variance shift collapsed feature scales at inference."
+            "note": "Numbers hard-coded from an earlier run, NOT recomputed. The cause of the failure was never tested (hypothesis: Dropout/BatchNorm interaction)."
         },
         "improved_mobilenetv2": {
             "test_accuracy": f"{acc * 100:.2f}%",
@@ -426,10 +430,10 @@ def train_model(
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train Brain Tumor Classification CNN")
     parser.add_argument("--epochs", type=int, default=7, help="Phase 1 head training epochs")
-    parser.add_argument("--fine_tune_epochs", type=int, default=5, help="Phase 2 fine-tuning epochs")
+    parser.add_argument("--fine_tune_epochs", type=int, default=0, help="Phase 2 fine-tuning epochs (0 = skip; fine-tuning at 1e-4 was unstable)")
     parser.add_argument("--batch_size", type=int, default=32, help="Batch size")
     parser.add_argument("--lr", type=float, default=1e-3, help="Initial learning rate")
-    parser.add_argument("--fine_tune_lr", type=float, default=1e-4, help="Fine-tuning learning rate")
+    parser.add_argument("--fine_tune_lr", type=float, default=1e-5, help="Fine-tuning learning rate")
     parser.add_argument("--dropout", type=float, default=0.30, help="Head dropout rate")
     parser.add_argument("--model_type", type=str, default="transfer", choices=["transfer", "baseline"])
     args = parser.parse_args()

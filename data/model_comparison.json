@@ -1,16 +1,25 @@
 {
-  "baseline_custom_cnn": {
-    "test_accuracy": "24.11%",
-    "macro_f1": "16.62%",
-    "glioma_recall": "36.00%",
-    "meningioma_recall": "0.00%",
-    "no_tumor_recall": "0.00%",
-    "pituitary_recall": "80.00%",
-    "failure_mode": "Dropout before BatchNorm variance shift collapsed feature scales at inference."
-  },
-  "improved_mobilenetv2": {
-    "test_accuracy": "55.08%",
-    "macro_f1": "50.90%",
-    "weighted_f1": "51.64%"
+  "note": "All numbers measured on the 394-image Testing folder. 259/394 test images have a near-copy in Training, so 'test accuracy' overstates real generalization; see accuracy_without_near_copy.",
+  "runs": {
+    "finetuned_mobilenetv2_original": {
+      "test_accuracy": "55.08%",
+      "macro_f1": "50.90%",
+      "note": "fine-tuning at lr 1e-4 was unstable; checkpoint of a worse epoch was saved"
+    },
+    "mobilenetv2_head_only_keras": {
+      "test_accuracy": "60.66%",
+      "macro_f1": "57.69%",
+      "note": "6 epochs, augmentation, BN+dropout head"
+    },
+    "linear_probe_logreg": {
+      "test_accuracy": "77.41%",
+      "macro_f1": "74.26%",
+      "accuracy_with_near_copy_in_training": "98.1% (n=259)",
+      "accuracy_without_near_copy": "37.8% (n=135)"
+    },
+    "baseline_custom_cnn": {
+      "test_accuracy": "24.11%",
+      "note": "hard-coded from an earlier run, not recomputed; cause untested"
+    }
   }
 }

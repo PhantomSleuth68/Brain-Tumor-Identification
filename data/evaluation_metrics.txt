@@ -1,16 +1,16 @@
-Architecture  : MobileNetV2 Transfer Learning
-Test Accuracy : 55.08%
-Macro F1      : 50.90%
-Weighted F1   : 51.64%
+Architecture  : Frozen MobileNetV2 features + logistic regression (linear probe)
+Selected C    : 0.1 (validation accuracy 89.20%)
+Test Accuracy : 77.41%
+Macro F1      : 74.26%
 
 Classification Report:
                   precision    recall  f1-score   support
 
-    glioma_tumor     0.7273    0.1600    0.2623       100
-meningioma_tumor     0.6465    0.5565    0.5981       115
-        no_tumor     0.5714    0.8762    0.6917       105
- pituitary_tumor     0.4018    0.6081    0.4839        74
+    glioma_tumor     1.0000    0.2800    0.4375       100
+meningioma_tumor     0.6552    0.9913    0.7889       115
+        no_tumor     0.8140    1.0000    0.8974       105
+ pituitary_tumor     0.9206    0.7838    0.8467        74
 
-        accuracy                         0.5508       394
-       macro avg     0.5867    0.5502    0.5090       394
-    weighted avg     0.6010    0.5508    0.5164       394
+        accuracy                         0.7741       394
+       macro avg     0.8474    0.7638    0.7426       394
+    weighted avg     0.8349    0.7741    0.7395       394

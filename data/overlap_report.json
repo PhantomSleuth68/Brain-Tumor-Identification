@@ -1,0 +1,7 @@
+{
+  "test_images": 394,
+  "test_images_with_near_copy_in_training": 259,
+  "accuracy_all": 0.7741116751269036,
+  "accuracy_with_near_copy": 0.9806949806949807,
+  "accuracy_without_near_copy": 0.37777777777777777
+}
