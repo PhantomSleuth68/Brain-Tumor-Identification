@@ -15,8 +15,18 @@ EXTRACT_DIR = os.path.join("data", "raw")
 def download_data():
     if not os.path.exists(ZIP_PATH):
         print(f"Downloading dataset from {DATASET_URL}...")
-        urllib.request.urlretrieve(DATASET_URL, ZIP_PATH)
-        print("Download complete!")
+        try:
+            import requests
+            r = requests.get(DATASET_URL, stream=True)
+            r.raise_for_status()
+            with open(ZIP_PATH, 'wb') as f:
+                for chunk in r.iter_content(chunk_size=8192):
+                    f.write(chunk)
+            print("Download complete!")
+        except Exception as e:
+            print(f"Requests download failed: {e}. Trying urllib...")
+            urllib.request.urlretrieve(DATASET_URL, ZIP_PATH)
+            print("Download complete via urllib!")
     else:
         print("Dataset zip already exists.")
 

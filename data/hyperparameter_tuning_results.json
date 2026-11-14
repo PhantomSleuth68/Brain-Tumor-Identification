@@ -1,0 +1,64 @@
+{
+  "results": [
+    {
+      "Config": "Config-1",
+      "LR": 0.001,
+      "Dropout": 0.2,
+      "Batch Size": 32,
+      "Epochs": 5,
+      "Duration (s)": 76.4,
+      "Final Val Loss": 0.5396,
+      "Best Val Loss": 0.4097,
+      "Final Val Acc (%)": 80.49,
+      "Best Val Acc (%)": 85.02
+    },
+    {
+      "Config": "Config-2",
+      "LR": 0.001,
+      "Dropout": 0.3,
+      "Batch Size": 32,
+      "Epochs": 5,
+      "Duration (s)": 87.9,
+      "Final Val Loss": 0.5222,
+      "Best Val Loss": 0.4265,
+      "Final Val Acc (%)": 82.23,
+      "Best Val Acc (%)": 86.59
+    },
+    {
+      "Config": "Config-3",
+      "LR": 0.0005,
+      "Dropout": 0.3,
+      "Batch Size": 32,
+      "Epochs": 5,
+      "Duration (s)": 80.4,
+      "Final Val Loss": 0.5096,
+      "Best Val Loss": 0.4803,
+      "Final Val Acc (%)": 81.36,
+      "Best Val Acc (%)": 82.75
+    },
+    {
+      "Config": "Config-4",
+      "LR": 0.001,
+      "Dropout": 0.3,
+      "Batch Size": 16,
+      "Epochs": 5,
+      "Duration (s)": 90.2,
+      "Final Val Loss": 0.4676,
+      "Best Val Loss": 0.4431,
+      "Final Val Acc (%)": 83.97,
+      "Best Val Acc (%)": 83.97
+    }
+  ],
+  "best": {
+    "Config": "Config-1",
+    "LR": 0.001,
+    "Dropout": 0.2,
+    "Batch Size": 32,
+    "Epochs": 5,
+    "Duration (s)": 76.4,
+    "Final Val Loss": 0.5396,
+    "Best Val Loss": 0.4097,
+    "Final Val Acc (%)": 80.49,
+    "Best Val Acc (%)": 85.02
+  }
+}

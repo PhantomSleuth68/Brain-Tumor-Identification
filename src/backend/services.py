@@ -1,83 +1,96 @@
+"""
+Backend Inference Services for Brain Tumor MRI Classification.
+Loads model once into memory and provides robust preprocessing and prediction.
+Educational demonstration only - not for clinical or medical diagnostics.
+"""
+
 import os
 import io
 import numpy as np
 from PIL import Image
 import tensorflow as tf
 
-MODEL_PATH = "models/brain_tumor_cnn.keras"
+MODEL_PATH = os.path.join("models", "brain_tumor_cnn.keras")
 CLASS_NAMES = ["glioma_tumor", "meningioma_tumor", "no_tumor", "pituitary_tumor"]
 
-# Medical explanations and clinician recommendations
+# Educational information and academic references (NOT clinical medical advice)
 METADATA = {
     "glioma_tumor": {
-        "description": "Gliomas are primary brain tumors that originate in glial cells, which surround and support neurons in the brain. They can be slow-growing or highly aggressive.",
-        "recommendation": "Urgent referral to a neuro-oncologist and neurosurgeon is recommended. Obtain contrast-enhanced MRI brain scans, perform visual field tests, and evaluate for surgical resection/biopsy options."
+        "description": "Gliomas originate in glial supportive tissue surrounding neurons. In neuro-oncology education, they are studied by histological grade and infiltration patterns.",
+        "recommendation": "Educational demonstration only. In real medical settings, formal radiological review by a licensed neuroradiologist and contrast-enhanced imaging are required."
     },
     "meningioma_tumor": {
-        "description": "Meningiomas are typically benign, slow-growing tumors arising from the meninges—the membranes that envelop the brain and spinal cord.",
-        "recommendation": "Neurosurgical consultation is advised. For asymptomatic, stable meningiomas, conservative monitoring with periodic MRI scans may be appropriate. Symptomatic or growing tumors may require surgical removal or radiation."
+        "description": "Meningiomas arise from the arachnoid cells of the meninges surrounding the brain and spinal cord. Typically slow-growing extra-axial lesions.",
+        "recommendation": "Educational demonstration only. Actual diagnosis requires physician review, neurological examination, and serial volumetric MRI assessment."
     },
     "no_tumor": {
-        "description": "The MRI scan shows no detectable signs of a brain tumor in the cerebrum, cerebellum, or brainstem.",
-        "recommendation": "Normal diagnostic findings. Correlate clinically with client symptoms. Continue diagnostic exploration for non-neoplastic causes of symptoms as indicated."
+        "description": "The MRI scan displays no apparent tumorous masses or mass effect within intracranial cerebral structures.",
+        "recommendation": "Educational demonstration only. Negative AI predictions cannot rule out pathology; clinical symptoms always warrant direct physician evaluation."
     },
     "pituitary_tumor": {
-        "description": "Pituitary tumors are growths in the pituitary gland at the base of the brain. They are usually benign (adenomas) but can affect hormone production and press on the optic chiasm.",
-        "recommendation": "Referral to an endocrinologist and a neurosurgeon is indicated. Recommended diagnostic workups include endocrine hormone serum screening (PRL, GH, ACTH, Cortisol, TSH/Free T4) and visual field perimetry exams."
+        "description": "Pituitary adenomas arise in the sella turcica at the skull base and are examined for potential endocrinological effects or optic chiasm involvement.",
+        "recommendation": "Educational demonstration only. Real clinical evaluation requires pituitary protocol MRI scans and endocrinologist consultation."
     }
 }
 
 _model = None
 
-def get_model():
-    """Lazily loads the saved TensorFlow Keras model."""
+
+def load_model():
+    """Explicitly loads the trained TensorFlow Keras model once at application startup."""
     global _model
-    if _model is None:
-        if not os.path.exists(MODEL_PATH):
-            raise FileNotFoundError(f"Model file not found at {MODEL_PATH}. Please run training first.")
-        _model = tf.keras.models.load_model(MODEL_PATH)
-        print("TensorFlow model loaded successfully.")
+    if not os.path.exists(MODEL_PATH):
+        raise FileNotFoundError(
+            f"Trained model not found at '{MODEL_PATH}'. "
+            "Please train the model first by running `python src/train.py`."
+        )
+    _model = tf.keras.models.load_model(MODEL_PATH)
+    print(f"TensorFlow model loaded successfully from {MODEL_PATH}")
     return _model
 
+
+def get_model():
+    """Returns the preloaded model singleton (or loads it if not already loaded)."""
+    global _model
+    if _model is None:
+        return load_model()
+    return _model
+
+
 def preprocess_image(image_bytes: bytes) -> np.ndarray:
-    """Loads, converts to RGB, resizes, and prepares image for CNN prediction."""
+    """
+    Decodes image bytes, ensures RGB mode, resizes to (128, 128), and converts to float32.
+    The model's internal Rescaling layer applies the exact MobileNetV2 preprocessing.
+    """
     image = Image.open(io.BytesIO(image_bytes))
-    
-    # Ensure image is in RGB mode
     if image.mode != "RGB":
         image = image.convert("RGB")
-        
-    # Resize to 128x128 matching our CNN input dimensions
     image = image.resize((128, 128))
-    
-    # Convert to float numpy array
     img_array = np.array(image, dtype=np.float32)
-    
     # Add batch dimension: shape becomes (1, 128, 128, 3)
     img_array = np.expand_dims(img_array, axis=0)
     return img_array
 
+
 def predict_brain_tumor(image_bytes: bytes) -> dict:
-    """Runs end-to-end inference on the image bytes and returns structured prediction results."""
+    """Runs inference on uploaded image bytes and returns structured educational prediction results."""
     model = get_model()
     img_array = preprocess_image(image_bytes)
-    
+
     # Predict probabilities (softmax output)
-    preds = model.predict(img_array)[0]
-    
-    # Identify predicted class index
-    pred_idx = np.argmax(preds)
+    preds = model.predict(img_array, verbose=0)[0]
+
+    pred_idx = int(np.argmax(preds))
     predicted_class = CLASS_NAMES[pred_idx]
     confidence = float(preds[pred_idx])
-    
-    # List of all label probabilities
+
     probabilities = [
         {"label": name, "confidence": float(prob)}
         for name, prob in zip(CLASS_NAMES, preds)
     ]
-    
+
     meta = METADATA[predicted_class]
-    
+
     return {
         "predicted_class": predicted_class,
         "confidence": confidence,

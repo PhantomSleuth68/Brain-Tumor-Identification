@@ -1,0 +1,16 @@
+{
+  "baseline_custom_cnn": {
+    "test_accuracy": "24.11%",
+    "macro_f1": "16.62%",
+    "glioma_recall": "36.00%",
+    "meningioma_recall": "0.00%",
+    "no_tumor_recall": "0.00%",
+    "pituitary_recall": "80.00%",
+    "failure_mode": "Dropout before BatchNorm variance shift collapsed feature scales at inference."
+  },
+  "improved_mobilenetv2": {
+    "test_accuracy": "55.08%",
+    "macro_f1": "50.90%",
+    "weighted_f1": "51.64%"
+  }
+}

@@ -1,68 +1,141 @@
+"""
+FastAPI Application for Brain Tumor Classification.
+Exposes REST API endpoints for educational demonstration and analysis.
+NOTICE: FOR EDUCATIONAL DEMO PURPOSES ONLY. NOT FOR MEDICAL USE OR CLINICAL DIAGNOSIS.
+"""
+
 import os
-from fastapi import FastAPI, UploadFile, File, HTTPException
+import io
+from contextlib import asynccontextmanager
+from PIL import Image
+
+from fastapi import FastAPI, UploadFile, File, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+
 from src.backend.schemas import PredictionResponse
-from src.backend.services import predict_brain_tumor, MODEL_PATH
+from src.backend.services import predict_brain_tumor, load_model, MODEL_PATH
+
+# Maximum allowed upload size: 10 MB
+MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024
+ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/jpg", "image/webp"}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Lifespan event handler: Loads model once into memory at application startup."""
+    print("Application starting up...")
+    try:
+        load_model()
+        print("Model preloaded successfully into memory.")
+    except Exception as e:
+        print(f"Startup notice: Model not preloaded ({e}). Will load upon first prediction if available.")
+    yield
+    print("Application shutting down...")
+
 
 app = FastAPI(
-    title="Brain Tumor Classification API",
-    description="REST API for predicting brain tumor types from MRI scans using a custom CNN",
-    version="1.1.0"
+    title="Brain Tumor Classification API (Educational Demo)",
+    description=(
+        "REST API for classifying brain MRI scans into four classes using deep learning transfer learning. "
+        "EDUCATIONAL DEMONSTRATION ONLY. STRICTLY NOT FOR MEDICAL USE OR CLINICAL DIAGNOSIS."
+    ),
+    version="2.0.0",
+    lifespan=lifespan
 )
 
-# Configure CORS Middleware
+# Robust CORS Configuration:
+# Specific trusted origins or configurable via env var.
+# Credentials are set to False when allowing wildcard, or specific origins when credentials are True.
+ALLOWED_ORIGINS = os.getenv(
+    "ALLOWED_ORIGINS",
+    "http://localhost:8000,http://127.0.0.1:8000,http://localhost:3000"
+).split(",")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
+
 @app.get("/health")
 def health_check():
-    """Returns the health status of the backend and the ML model."""
+    """Returns the health status of the backend, model status, and educational notice."""
     model_exists = os.path.exists(MODEL_PATH)
     return {
         "status": "healthy",
         "model_trained": model_exists,
-        "message": "Brain Tumor MRI classification service is operational."
+        "purpose": "educational_demo",
+        "medical_disclaimer": "NOT FOR MEDICAL USE OR CLINICAL DIAGNOSIS",
+        "message": "Brain Tumor MRI classification educational service is operational."
     }
+
 
 @app.post("/api/predict", response_model=PredictionResponse)
 async def predict_image(file: UploadFile = File(...)):
-    """Accepts an uploaded image file, processes it, and returns the classification confidence."""
-    # Verify the uploaded file type is an image
-    if not file.content_type or not file.content_type.startswith("image/"):
+    """
+    Accepts an uploaded brain MRI image, validates format/size, executes inference,
+    and returns class probabilities with educational information.
+    """
+    # 1. Validate MIME content type
+    content_type = (file.content_type or "").lower()
+    if content_type not in ALLOWED_CONTENT_TYPES:
         raise HTTPException(
-            status_code=400,
-            detail="Invalid file format. Please upload an image file."
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Invalid file format '{file.content_type}'. "
+                "Please upload a valid image file (JPEG, PNG, or WebP)."
+            )
         )
-    
-    # Check if the trained model exists
+
+    # 2. Check model existence
     if not os.path.exists(MODEL_PATH):
         raise HTTPException(
-            status_code=503,
-            detail="Prediction service is currently unavailable. The model has not been trained or exported."
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Prediction model is not trained yet. Please run `python src/train.py` first."
         )
-        
+
+    # 3. Read image bytes and validate file size
+    image_bytes = await file.read()
+    if len(image_bytes) == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The uploaded file is empty."
+        )
+
+    if len(image_bytes) > MAX_FILE_SIZE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=(
+                f"File size exceeds the 10 MB limit (received {len(image_bytes) / (1024 * 1024):.2f} MB). "
+                "Please upload an image under 10 MB."
+            )
+        )
+
+    # 4. Validate image file integrity with PIL
     try:
-        # Read the file data
-        image_bytes = await file.read()
-        
-        # Run CNN inference
+        test_img = Image.open(io.BytesIO(image_bytes))
+        test_img.verify()
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Corrupted or invalid image file. The uploaded data could not be parsed as an image."
+        )
+
+    # 5. Execute inference
+    try:
         prediction_result = predict_brain_tumor(image_bytes)
         return prediction_result
-        
     except Exception as e:
         raise HTTPException(
-            status_code=500,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error executing model inference: {str(e)}"
         )
 
-# Ensure the static files folder exists
-os.makedirs("static", exist_ok=True)
 
-# Mount the static files folder to serve the frontend interface
+# Ensure static directory exists and mount static files for educational UI
+os.makedirs("static", exist_ok=True)
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
