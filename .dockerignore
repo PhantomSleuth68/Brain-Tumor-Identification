@@ -1,0 +1,4 @@
+data/raw
+data/dataset.zip
+.git
+__pycache__

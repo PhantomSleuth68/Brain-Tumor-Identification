@@ -1,0 +1,15 @@
+[project]
+name = "brain-tumor-classifier"
+version = "2.1.0"
+description = "Educational brain MRI classifier (ONNX inference, FastAPI)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.110.0",
+    "python-multipart>=0.0.9",
+    "pillow>=10.0.0",
+    "numpy>=1.26.0",
+    "onnxruntime>=1.18.0",
+]
+
+[tool.vercel]
+entrypoint = "src.backend.main:app"

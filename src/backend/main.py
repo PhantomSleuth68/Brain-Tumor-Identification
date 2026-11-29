@@ -16,8 +16,8 @@ from fastapi.staticfiles import StaticFiles
 from src.backend.schemas import PredictionResponse
 from src.backend.services import predict_brain_tumor, load_model, MODEL_PATH
 
-# Maximum allowed upload size: 10 MB
-MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024
+# Maximum allowed upload size: 4 MB (Vercel rejects request bodies above ~4.5 MB)
+MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024
 ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/jpg", "image/webp"}
 
 
@@ -64,7 +64,7 @@ app.add_middleware(
 @app.get("/health")
 def health_check():
     """Returns the health status of the backend, model status, and educational notice."""
-    model_exists = os.path.exists(MODEL_PATH)
+    model_exists = MODEL_PATH.exists()
     return {
         "status": "healthy",
         "model_trained": model_exists,
@@ -110,8 +110,8 @@ async def predict_image(file: UploadFile = File(...)):
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             detail=(
-                f"File size exceeds the 10 MB limit (received {len(image_bytes) / (1024 * 1024):.2f} MB). "
-                "Please upload an image under 10 MB."
+                f"File size exceeds the 4 MB limit (received {len(image_bytes) / (1024 * 1024):.2f} MB). "
+                "Please upload an image under 4 MB."
             )
         )
 
@@ -136,6 +136,7 @@ async def predict_image(file: UploadFile = File(...)):
         )
 
 
-# Ensure static directory exists and mount static files for educational UI
-os.makedirs("static", exist_ok=True)
-app.mount("/", StaticFiles(directory="static", html=True), name="static")
+# Local development: serve the web page from ./public.
+# On Vercel the platform serves public/ from its CDN, so we must not mount it ourselves.
+if not os.getenv("VERCEL"):
+    app.mount("/", StaticFiles(directory="public", html=True), name="static")

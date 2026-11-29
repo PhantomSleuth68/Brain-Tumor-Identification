@@ -1,0 +1,10 @@
+data/
+models/keras_cache/
+models/*.keras
+src/train.py
+src/tune.py
+src/eda.py
+src/train_linear_probe.py
+src/check_overlap.py
+src/export_onnx.py
+requirements-train.txt
